@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 case "$(uname -s)" in
     MINGW*|MSYS*) SEP=';'; BAT=.bat; SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"
-                  [ -n "$JAVA_HOME" ] || command -v javac >/dev/null || JAVA_HOME="/c/Program Files/Java/jdk-23" ;;
+                  [ -n "$JAVA_HOME" ] || command -v jar >/dev/null || JAVA_HOME="/c/Program Files/Java/jdk-23" ;;
     *)            SEP=':'; BAT=; SDK="${ANDROID_HOME:?set ANDROID_HOME to the Android SDK}" ;;
 esac
 JDK="${JAVA_HOME:+$JAVA_HOME/bin/}"
