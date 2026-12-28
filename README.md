@@ -9,7 +9,7 @@ Adds an Android **Back** button to the bar under 2D app windows on PICO headsets
 
 ## Install
 
-1. Build the APK (below) and install it: `adb install -r build/PicoBackButton.apk`
+1. Download the APK from [Releases](https://github.com/SekiDesu01/PicoBackButton/releases) and install it: `adb install -r PicoBackButton-v1.0.0.apk`
 2. In your framework's manager, enable **PICO Back Button** with the scope `com.picovr.systemext`.
 3. Reboot, then open a 2D app.
 
@@ -23,7 +23,7 @@ Needs the Android SDK (build-tools 35.0.0 and any platform) and a JDK. On Window
 sh build.sh
 ```
 
-Set `ANDROID_HOME` and `JAVA_HOME` if they are not in the default places. The APK is signed with a local debug key, so a build from another PC needs the old one uninstalled first.
+Set `ANDROID_HOME` and `JAVA_HOME` if they are not in the default places. A local build is signed with a debug key, so uninstall a release APK before installing it (and the other way round).
 
 ## How it works
 

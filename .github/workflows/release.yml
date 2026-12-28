@@ -1,0 +1,61 @@
+name: Build and release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Check that the tag matches the manifest version
+        run: grep -Fq "android:versionName=\"${GITHUB_REF_NAME#v}\"" AndroidManifest.xml
+
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASS" || -z "$KEY_ALIAS" ]]; then
+            echo "Add the KEYSTORE_BASE64, KEYSTORE_PASS and KEY_ALIAS repository secrets." >&2
+            exit 1
+          fi
+          export KEYSTORE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE"
+          sh build.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd build
+          cp PicoBackButton.apk "PicoBackButton-$GITHUB_REF_NAME.apk"
+          sha256sum "PicoBackButton-$GITHUB_REF_NAME.apk" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "PICO Back Button $GITHUB_REF_NAME" \
+            --notes "Adds a Back button to PICO's 2D window bar. Tested only on PICO 4, OS 5.13.7, with the Vector framework. Install the APK, enable it for com.picovr.systemext in your framework manager, and reboot." \
+            "PicoBackButton-$GITHUB_REF_NAME.apk" SHA256SUMS.txt
